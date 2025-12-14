@@ -1,24 +1,39 @@
+# Architecture
+
+This document describes the internal architecture and execution model of **ShopperAI**.
+
+The application implements an **agentic workflow in a single file (`agent.py`)** using **Google ADK**.
+Although the implementation is consolidated, it clearly follows **Planner / Executor / Memory** design principles through structure, comments, and explicit state management.
 
 ---
 
-# B) `ARCHITECTURE.md`
-
-```md
-# Architecture
-
 ## High-Level Design
-This project implements an **agentic workflow in a single file (`agent.py`)** using Google ADK.  
-While the code is consolidated, it clearly follows **planner / executor / memory** concepts through structure, comments, and state management.
 
-The system uses:
-- Google ADK for agent execution and web UI
-- Gemini API for reasoning, image generation, and video generation
-- ADK artifacts for persistent outputs (images and videos)
+The system is built around a single **Gemini-powered root agent** orchestrated by Google ADK.
+
+Core components include:
+
+* **Google ADK**
+
+  * Agent execution
+  * Tool orchestration
+  * Local web UI
+* **Gemini API**
+
+  * Reasoning and decision making
+  * Image generation (try-on)
+  * Video generation
+* **ADK Artifacts**
+
+  * Persistent storage for images and videos generated during execution
+
+No external database or backend services are required for the demo.
 
 ---
 
 ## System Diagram (ASCII)
 
+```
 User
   |
   v
@@ -28,10 +43,10 @@ ADK Web UI
 root_agent (Gemini-powered orchestration)
   |
   |-- Planner (conceptual, inside agent.py)
-  |     - Determines next step based on current stage
+  |     - Determines next step based on workflow stage
   |
   |-- Executor (conceptual, inside agent.py)
-  |     - Executes tools and handles results
+  |     - Executes tools and processes results
   |
   |-- Tools
   |     - search_products (SerpAPI / mock)
@@ -48,74 +63,134 @@ Artifacts Store (ADK)
   - Product images
   - Try-on images
   - Generated video
+```
 
 ---
 
-## Planner / Executor / Memory (Conceptual Mapping)
+## Planner / Executor / Memory Mapping
+
+Although implemented in a single file, responsibilities are cleanly separated conceptually.
+
+---
 
 ### Planner (inside `agent.py`)
-- Encoded in the agent’s instruction prompt and comments.
-- Uses a **stage-based workflow** to determine the next action.
-- Example stages:
-  - `products_shown`
-  - `tryon_ready`
-  - `video_generating`
-  - `video_ready`
+
+* Encoded via:
+
+  * Agent instruction prompt
+  * Inline comments
+  * Explicit workflow stages
+* Uses a **stage-based workflow** to decide the next action.
+
+Example stages:
+
+* `products_shown`
+* `tryon_ready`
+* `video_generating`
+* `video_ready`
+
+The planner determines *what happens next*, not *how it happens*.
+
+---
 
 ### Executor (inside `agent.py`)
-- Implemented via tool functions.
-- The agent selects and executes tools based on the current stage and user input.
-- Each tool performs a clearly scoped action (search, image generation, video generation).
+
+* Implemented through **tool functions**.
+* The agent:
+
+  * Selects a tool
+  * Executes it
+  * Interprets the result
+* Each tool performs a **single, clearly scoped action**, such as:
+
+  * Searching products
+  * Loading images
+  * Generating try-on images
+  * Generating videos
+
+---
 
 ### Memory (inside `agent.py`)
-- Implemented using `tool_context.state`.
-- Stores:
-  - Selected products
-  - Artifact identifiers
-  - Current workflow stage
 
-No external database is required for this demo.
+* Implemented using `tool_context.state`.
+* Stores:
+
+  * Selected products
+  * Artifact identifiers
+  * Current workflow stage
+
+Memory is ephemeral and scoped to the session.
+No external persistence layer is required for this demo.
 
 ---
 
 ## Tool Integrations
 
 ### Product Search
-- Tool: `search_products`
-- Uses SerpAPI (Google Shopping) when available.
-- Falls back to mock products if no API key is provided.
-- Downloads product images and saves them as artifacts.
+
+* **Tool:** `search_products`
+* Uses **SerpAPI (Google Shopping)** when an API key is available.
+* Automatically falls back to **mock product data** if no key is provided.
+* Downloads product images and stores them as ADK artifacts.
+
+---
 
 ### User Image Loader
-- Tool: `load_user_image_from_env`
-- Reads a direct public image URL from `USER_IMAGE`.
-- Downloads and stores the image as an artifact.
-- This avoids reliance on browser-based file uploads.
+
+* **Tool:** `load_user_image_from_env`
+* Reads a direct public image URL from `USER_IMAGE`.
+* Downloads and stores the image as an artifact.
+* Avoids reliance on browser-based file uploads.
+
+---
 
 ### Try-On Image Generator
-- Tool: `generate_tryon_images`
-- Uses Gemini image model.
-- Inputs: user image + product image.
-- Outputs: realistic try-on images as artifacts.
+
+* **Tool:** `generate_tryon_images`
+* Uses a **Gemini image model**.
+* Inputs:
+
+  * User image
+  * Selected product image
+* Outputs:
+
+  * Realistic try-on images stored as artifacts.
+
+---
 
 ### Video Generator
-- Tool: `generate_video_from_tryon`
-- Uses Veo (Gemini API).
-- Accepts a selected try-on image.
-- Polls asynchronously and stores the final video as an artifact.
+
+* **Tool:** `generate_video_from_tryon`
+* Uses **Veo (Gemini API)**.
+* Accepts a selected try-on image.
+* Runs asynchronously:
+
+  * Polls generation status
+  * Stores the final video as an artifact upon completion
 
 ---
 
 ## Logging & Observability
 
 ### Video Generation Progress
-- While waiting for Veo, the agent logs:
-  - Start of generation
-  - Periodic “Generating video… Xs elapsed” messages
-- This provides transparency during long-running operations.
+
+While waiting for Veo, the agent logs:
+
+* Start of video generation
+* Periodic status updates
+
+  * Example: `Generating video… 12s elapsed`
+
+This provides transparency during long-running operations.
+
+---
 
 ### ADK Debug & Trace
-- When running locally, ADK debug/trace endpoints can be used to inspect:
-  - Tool call sequence
-  - State changes
-  - Artifact creation
+
+When running locally, ADK debug and trace endpoints can be used to inspect:
+
+* Tool call sequences
+* State transitions
+* Artifact creation and lifecycle
+
+This makes the system easy to debug, reason about, and extend.
