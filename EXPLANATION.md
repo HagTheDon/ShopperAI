@@ -1,35 +1,87 @@
-# Technical Explanation
+# Explanation
 
-## 1. Agent Workflow
+## Reasoning Process
+The agent uses a **deterministic, stage-based reasoning model** rather than an open-ended chat loop.
 
-Describe step-by-step how your agent processes an input:
-1. Receive user input  
-2. (Optional) Retrieve relevant memory  
-3. Plan sub-tasks (e.g., using ReAct / BabyAGI pattern)  
-4. Call tools or APIs as needed  
-5. Summarize and return final output  
+The workflow progresses through fixed stages:
+1) Load user image from environment
+2) Ask for product request
+3) Retrieve and display products
+4) Offer try-on
+5) Generate try-on images
+6) Ask user to select one
+7) Generate a short video
+8) Conclude and offer next purchase
 
-## 2. Key Modules
+Each stage ensures all required inputs exist before advancing.
 
-- **Planner** (`planner.py`): …  
-- **Executor** (`executor.py`): …  
-- **Memory Store** (`memory.py`): …  
+---
 
-## 3. Tool Integration
+## Stage Machine
+The current stage is stored in `tool_context.state["shop:stage"]`.
 
-List each external tool or API and how you call it:
-- **Search API**: function `search(query)`  
-- **Calculator**: LLM function calling  
+Typical transitions:
+- `products_shown` → `tryon_ready`
+- `tryon_ready` → `video_generating`
+- `video_generating` → `video_ready`
 
-## 4. Observability & Testing
+This makes the agent’s reasoning transparent and auditable.
 
-Explain your logging and how judges can trace decisions:
-- Logs saved in `logs/` directory  
-- `TEST.sh` exercises main path  
+---
 
-## 5. Known Limitations
+## Planning Style
+Planning is **explicit and deterministic**:
+- No free-form ReAct loops
+- No speculative tool calls
+- Each tool is called only when the workflow reaches the appropriate stage
 
-Be honest about edge cases or performance bottlenecks:
-- Long-running API calls  
-- Handling of ambiguous user inputs  
+This approach improves reliability, reproducibility, and review clarity for a hackathon setting.
 
+---
+
+## Memory Usage
+All memory is session-scoped and stored in `tool_context.state`.
+
+Key memory fields:
+- `shop:user_photo_artifact`
+- `shop:products`
+- `shop:tryon_images`
+- `shop:video_artifact`
+- `shop:stage`
+
+This memory is sufficient to maintain continuity without external storage.
+
+---
+
+## Tool Integration Logic
+
+### User Image Loader
+- Ensures the agent always has a valid user image before proceeding.
+- Uses a direct public URL to simplify the demo environment.
+
+### Product Search
+- Retrieves exactly 3 products to keep the decision space manageable.
+- Product metadata and images are stored for downstream steps.
+
+### Try-On Image Generation
+- Combines user and product images in a single Gemini call.
+- Prompt instructions emphasize identity preservation and realism.
+
+### Video Generation
+- Converts a selected try-on image into a short video.
+- Runs asynchronously and logs progress until completion.
+
+---
+
+## Limitations
+- Product relevance depends on SerpAPI results (or mock data).
+- Try-on realism depends on image quality and angles.
+- Video generation time varies depending on system load.
+- Identity preservation is prompt-based, not biometric.
+
+---
+
+## Design Rationale
+This single-file design was chosen intentionally to:
+- Make the agent logic easy to follow end-to-end
+- Emphasize agentic reasoning and tool orchestration over boilerplate
