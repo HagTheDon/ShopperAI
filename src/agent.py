@@ -167,7 +167,7 @@ async def load_user_image_from_env(tool_context: ToolContext) -> dict:
 
 async def search_products(query: str, tool_context: ToolContext) -> dict:
     """
-    Tool: Search for up to 3 products that match the user's query. 
+    Tool: Search for up to 3 products that match the user's query.
 
     Behavior:
     - If SERPAPI_API_KEY is present: uses SerpAPI Google Shopping results.
