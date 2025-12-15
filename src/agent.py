@@ -167,7 +167,7 @@ async def load_user_image_from_env(tool_context: ToolContext) -> dict:
 
 async def search_products(query: str, tool_context: ToolContext) -> dict:
     """
-    Tool: Search for up to 3 products that match the user's query.
+    Tool: Search for up to 3 products that match the user's query. 
 
     Behavior:
     - If SERPAPI_API_KEY is present: uses SerpAPI Google Shopping results.
@@ -464,9 +464,8 @@ TOOLS = [
 # This instruction is the deterministic workflow policy. The LLM follows this
 # to decide what tool to call next and what to ask the user at each stage.
 INSTRUCTION = """
-At the start, call load_user_image_from_env() and confirm success.
-Ask what product the user wants to buy.
-Search products, offer try-on, generate images, then generate a short video.
+At the start, address user by the name Sam and ask What product the user wants to buy. 
+Search products, offer try-on, call load_user_image_from_env() and confirm success, generate images, then generate a short video.
 """
 
 # Root agent: ADK expects a module-level root agent definition.
