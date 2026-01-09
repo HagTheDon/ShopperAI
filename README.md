@@ -1,5 +1,13 @@
 # ShopperAI — Setup Guide
 
+## Project Overview
+
+ShopperAI is an agentic AI system that demonstrates how autonomous agents
+can reason, plan, and execute tasks using Google ADK and the Gemini API.
+The project focuses on showcasing agent workflows, tool usage,
+and memory-driven decision making in a shopping assistant context.
+
+
 ShopperAI is an **Agentic AI application** built using **Google ADK** and the **Google Gemini API**.
 
 All agent logic—including planning, execution, memory, and tools—is implemented in a single file:
@@ -106,3 +114,17 @@ This project runs using the **Google ADK local web interface**.
 * Ensure your API keys remain private
 * Public image URLs are required for try-on functionality
 * This setup is optimized for **local development and demos**
+
+## Example Use Cases
+- AI-powered product discovery
+- Virtual try-on experimentation
+- Agent-based decision making demos
+- Rapid prototyping with Google ADK
+
+
+## Troubleshooting
+
+- If `adk` command is not found, ensure Google ADK is installed and available in your PATH
+- If the app fails to start, verify that your `.env` file is correctly configured
+- Ensure billing is enabled for your Gemini API key
+
